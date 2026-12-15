@@ -1,0 +1,54 @@
+# A tiny CI pipeline so you can see GitHub Actions run on every PR.
+# Open the "Actions" tab or the "Checks" section of a PR to watch it.
+name: PR checks
+
+on:
+  pull_request:
+    branches: [staging, main]
+
+permissions:
+  contents: read
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the PR targets the right branch
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+        run: |
+          echo "PR: $HEAD -> $BASE"
+          if [ "$BASE" = "main" ] && [ "$HEAD" != "staging" ]; then
+            echo "::error::Only 'staging' may be merged into 'main'. Point this PR at 'staging'."
+            exit 1
+          fi
+
+      - name: Check the branch name
+        if: github.base_ref == 'staging'
+        env:
+          HEAD: ${{ github.head_ref }}
+        run: |
+          if ! echo "$HEAD" | grep -Eq '^[a-z]{2,3}/(feat|fix|docs|refac|chore)/[a-z0-9-]+$'; then
+            echo "::error::Branch '$HEAD' should look like 'sk/feat/short-name'. See CONTRIBUTING.md."
+            exit 1
+          fi
+          echo "Branch name OK"
+
+      - name: Check commit messages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMITS_URL: ${{ github.event.pull_request.commits_url }}
+        run: |
+          bad=0
+          while IFS= read -r msg; do
+            case "$msg" in
+              Merge*|Revert*) continue ;;
+            esac
+            if ! echo "$msg" | grep -Eq '^(feat|fix|docs|refac|chore|test)(\([a-z0-9-]+\))?: .+'; then
+              echo "::error::Commit message does not follow 'type(scope): message': $msg"
+              bad=1
+            fi
+          done < <(gh api "$COMMITS_URL" --jq '.[].commit.message | split("\n")[0]')
+          [ "$bad" = 0 ] && echo "All commit messages OK"
+          exit $bad
