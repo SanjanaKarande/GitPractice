@@ -1,0 +1,5 @@
+# Normalise line endings: stored as LF in the repo, Windows gets CRLF on checkout.
+# Explained in exercises/06-everything-reference.md (section 13).
+* text=auto
+*.sh text eol=lf
+*.yml text eol=lf

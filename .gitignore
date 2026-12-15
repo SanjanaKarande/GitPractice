@@ -1,0 +1,16 @@
+# Files Git should never track. Explained in exercises/06-everything-reference.md (section 13).
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# Mac
+.DS_Store
+
+# Editors
+.vscode/
+
+# Secrets and build output
+.env
+*.log
+node_modules/
